@@ -1,0 +1,12 @@
+#+TITLE: cl-cc-bootstrap
+#+DESCRIPTION: Pre-interned bootstrap symbols and the backend registration protocol for the cl-cc Common Lisp compiler
+#+SITE_URL: https://nerima-lisp.github.io/cl-cc-bootstrap/
+#+REPO_URL: https://github.com/nerima-lisp/cl-cc-bootstrap
+
+- [[file:src/index.org][Home]]
+- [[file:src/getting-started.org][Getting Started]]
+- Reference
+  - [[file:src/reference/api.org][API]]
+  - [[file:src/reference/glossary.org][Glossary]]
+- Project
+  - [[file:src/project/development.org][Development]]

@@ -23,8 +23,8 @@
 
     # The org flake preset. Everything this file used to spell out by hand --
     # the `.asd` version extraction, `forAllSystems`, the treefmt eval wired to
-    # both `formatter` and `checks.formatting`, the mkdocs package plus its
-    # check, the run-tests.lisp gate, and the `apps.test`/`apps.default` pair
+    # both `formatter` and `checks.formatting`, the orgsite docs package plus
+    # its check, the run-tests.lisp gate, and the `apps.test`/`apps.default` pair
     # -- is one `mkPackageFlake` call below. Pinned to a release TAG, never to
     # the branch: a bare `github:nerima-lisp/cl-nix-forge` follows that
     # repository's default branch and would change this build without
@@ -40,7 +40,15 @@
     # differently" -- both are named on `CL_SOURCE_REGISTRY` as raw source
     # trees instead, exactly as cl-host-kit's own flake.nix does for cl-weave.
     cl-nix-forge = {
-      url = "github:nerima-lisp/cl-nix-forge/v0.7.1";
+      url = "github:nerima-lisp/cl-nix-forge/v0.8.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.orgsite.follows = "orgsite";
+    };
+
+    # The static site generator behind `packages.docs` and `checks.docs`.
+    # Pinned to a release tag for the same reason as every input above.
+    orgsite = {
+      url = "github:nerima-lisp/orgsite/v0.1.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -55,6 +63,7 @@
       self,
       nixpkgs,
       cl-nix-forge,
+      orgsite,
       cl-weave,
       cl-host-kit,
       treefmt-nix,
@@ -124,15 +133,16 @@
       timeoutSeconds = testTimeoutSeconds;
       killAfterSeconds = timeoutGraceSeconds;
 
-      # Rendered documentation site (Material for MkDocs), built fully
-      # offline and gated `--strict` by `checks.docs`.
+      # Rendered documentation site. The preset builds it with orgsite and
+      # gates it on link and navigation errors in `checks.docs`.
       docs = {
         root = ./docs;
+        orgsite = orgsite;
       };
 
       # ONE treefmt evaluation drives `nix fmt` and the `checks.formatting`
       # gate, so the formatter and CI can never disagree about what
-      # "formatted" means. Scope is Nix only, per PACKAGE_STANDARD.md's
+      # "formatted" means. Scope is Nix only, per PACKAGE_STANDARD.org's
       # default: nixfmt (RFC-style) is a zero-footgun, low-diff formatter,
       # whereas YAML formatters mangle the GitHub Actions `on:` key and
       # Markdown reformatting would churn the whole docs tree.
@@ -210,8 +220,8 @@
           checks.feature-lint = cl.mkFeatureLintCheck {
             src = ./.;
             featureDefinitions = "nix/feature-dependencies.sexp";
-            glossary = "docs/src/reference/glossary.md";
-            glossaryHeadingPrefix = "## ";
+            glossary = "docs/src/reference/glossary.org";
+            glossaryHeadingPrefix = "* ";
             exportSurface = "t/export-surface.txt";
             mode = "strict";
             legacyInternalRefs = "t/legacy-internal-refs.sexp";
