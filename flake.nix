@@ -30,15 +30,6 @@
     # repository's default branch and would change this build without
     # warning.
     #
-    # cl-weave's own `v1.0.1` release predates its cl-nix-forge migration, so
-    # its `packages.default` is a hand-built, non-cl-nix-forge derivation with
-    # no `.ancestry` -- not safe to hand to `lispCheckDependencies`, which
-    # walks that attribute during dependency dedup. cl-host-kit's `v0.2.1` IS
-    # built by cl-nix-forge and would qualify, but matching the two check
-    # dependencies to one mechanism keeps this file's story simple rather than
-    # encoding "why these two otherwise-identical dependencies are wired in
-    # differently" -- both are named on `CL_SOURCE_REGISTRY` as raw source
-    # trees instead, exactly as cl-host-kit's own flake.nix does for cl-weave.
     cl-nix-forge = {
       url = "github:nerima-lisp/cl-nix-forge/v0.8.0";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -77,30 +68,12 @@
         "aarch64-darwin"
       ];
 
-      # CL_SOURCE_REGISTRY for the check-enabled derivation (checks.default,
-      # apps.test, devShells.default) and for the hand-rolled coverage check
-      # below. Both cl-weave and cl-host-kit are test-only -- neither enters
-      # `packages.cl-cc-bootstrap`'s closure -- so they are named here rather
-      # than through `lispCheckDependencies`; see the `cl-nix-forge` input
-      # comment above for why.
       testSourceRegistry = "${cl-weave}/:${cl-host-kit}/";
 
       testTimeoutSeconds = 120;
       coverageTimeoutSeconds = 180;
       timeoutGraceSeconds = 15;
 
-      # `lispDerivation`'s fasl output translation is an identity mapping
-      # ("/:/", i.e. beside the source it compiled) -- correct for the
-      # package's own writable, freshly-unpacked build tree, but cl-weave and
-      # cl-host-kit's entries on `CL_SOURCE_REGISTRY` (`testSourceRegistry`
-      # above) are immutable Nix store paths, and ASDF cannot write a `.fasl`
-      # there. Only a check that actually loads them (`checks.default`,
-      # `apps.test`) needs this override; `packages.cl-cc-bootstrap` never
-      # loads either, so its own "source plus fasls side by side" contract
-      # stays untouched. `checks.coverage` above already sets its own `$HOME`
-      # instead, which ASDF's default output-translations resolves through a
-      # `~/.cache/common-lisp/...` mirror -- the same effect, reached the way
-      # cl-weave's own flake.nix reaches it.
       writableFaslOutputTranslationsPrefix = ''
         export ASDF_OUTPUT_TRANSLATIONS="(:output-translations (t \"$TMPDIR/fasl-cache/\") :ignore-inherited-configuration)"
         mkdir -p "$TMPDIR/fasl-cache"
@@ -123,13 +96,10 @@
 
       root = ./.;
 
-      # No `lispDependencies`: `cl-cc-bootstrap.asd`'s main system depends on
-      # nothing, which is the entire point of this repository (see the .asd's
-      # own header comment). cl-weave and cl-host-kit reach `t/` only, through
-      # `packageArgs`'s registry entry below.
-      packageArgs = _: {
-        CL_SOURCE_REGISTRY = testSourceRegistry;
-      };
+      lispCheckDependencies = ctx: [
+        cl-weave.packages.${ctx.system}.cl-weave
+        cl-host-kit.packages.${ctx.system}.cl-host-kit
+      ];
 
       timeoutSeconds = testTimeoutSeconds;
       killAfterSeconds = timeoutGraceSeconds;
@@ -247,9 +217,6 @@
           };
         };
 
-      # See `writableFaslOutputTranslationsPrefix` above: `checks.default` is
-      # the one preset-generated output that loads cl-weave and cl-host-kit,
-      # so it is the one that needs the writable-fasl override.
       overrideOutputs = ctx: {
         checks.default = ctx.generated.checks.default.overrideAttrs (old: {
           checkPhase = writableFaslOutputTranslationsPrefix + old.checkPhase;
