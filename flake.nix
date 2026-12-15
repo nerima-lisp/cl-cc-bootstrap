@@ -10,7 +10,7 @@
     # that repository's default branch, so an upstream push to main would
     # break this repository's CI without warning.
     cl-weave = {
-      url = "github:nerima-lisp/cl-weave/v1.4.0";
+      url = "github:nerima-lisp/cl-weave/v1.7.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -74,6 +74,7 @@
 
       systems = [
         "x86_64-linux"
+        "aarch64-darwin"
       ];
 
       # CL_SOURCE_REGISTRY for the check-enabled derivation (checks.default,
